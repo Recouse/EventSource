@@ -154,13 +154,19 @@ public extension EventSource {
             }
         }
 
-        private var urlSessionConfiguration: URLSessionConfiguration {
+        var urlSessionConfiguration: URLSessionConfiguration {
             let configuration = URLSessionConfiguration.default
-            configuration.httpAdditionalHeaders = [
+            var headers = [
                 HTTPHeaderField.accept: Accept.eventStream,
-                HTTPHeaderField.cacheControl: CacheControl.noStore,
-                HTTPHeaderField.lastEventID: lastMessageId
+                HTTPHeaderField.cacheControl: CacheControl.noStore
             ]
+            // Per the SSE spec, Last-Event-ID must only be sent when an event ID is known.
+            // An empty value violates HTTP and gets requests rejected by strict servers.
+            let lastMessageId = self.lastMessageId
+            if !lastMessageId.isEmpty {
+                headers[HTTPHeaderField.lastEventID] = lastMessageId
+            }
+            configuration.httpAdditionalHeaders = headers
             configuration.timeoutIntervalForRequest = self.timeoutIntervalForRequest
             configuration.timeoutIntervalForResource = self.timeoutIntervalForResource
             return configuration
